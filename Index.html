@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Windsurf Trainer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: green;
+      color: black;
+      transition: background-color 0.2s;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    .info {
+      font-size: 20px;
+      margin: 5px;
+    }
+
+    input[type=range] {
+      width: 80%;
+      margin-top: 20px;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 12px 20px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Windsurf Trainer</h1>
+
+  <div class="info">Windrichtung: <span id="windValue">0</span>°</div>
+  <div class="info">Board-Richtung: <span id="headingValue">0</span>°</div>
+  <div class="info">Abstand: <span id="diffValue">0</span>°</div>
+
+  <input type="range" min="0" max="360" value="0" id="windSlider">
+
+  <button onclick="requestPermission()">Sensoren aktivieren</button>
+
+  <script>
+    let windDirection = 0;
+    let heading = 0;
+
+    const windValue = document.getElementById("windValue");
+    const headingValue = document.getElementById("headingValue");
+    const diffValue = document.getElementById("diffValue");
+    const slider = document.getElementById("windSlider");
+
+    slider.addEventListener("input", () => {
+      windDirection = Number(slider.value);
+      windValue.innerText = windDirection;
+    });
+
+    function angleDiff(a, b) {
+      let diff = Math.abs(a - b);
+      if (diff > 180) diff = 360 - diff;
+      return diff;
+    }
+
+    function updateColor(diff) {
+      if (diff <= 45) {
+        document.body.style.backgroundColor = "red";
+      } else if (diff <= 55) {
+        document.body.style.backgroundColor = "yellow";
+      } else {
+        document.body.style.backgroundColor = "green";
+      }
+    }
+
+    function handleOrientation(event) {
+      if (event.webkitCompassHeading !== undefined) {
+        heading = event.webkitCompassHeading;
+      } else if (event.alpha !== null) {
+        heading = 360 - event.alpha;
+      }
+
+      heading = Math.round(heading);
+
+      const diff = angleDiff(heading, windDirection);
+
+      headingValue.innerText = heading;
+      diffValue.innerText = diff.toFixed(1);
+
+      updateColor(diff);
+    }
+
+    function requestPermission() {
+      if (
+        typeof DeviceOrientationEvent !== "undefined" &&
+        typeof DeviceOrientationEvent.requestPermission === "function"
+      ) {
+        DeviceOrientationEvent.requestPermission()
+          .then(response => {
+            if (response === "granted") {
+              window.addEventListener("deviceorientation", handleOrientation, true);
+            } else {
+              alert("Berechtigung verweigert");
+            }
+          });
+      } else {
+        window.addEventListener("deviceorientation", handleOrientation, true);
+      }
+    }
+  </script>
+
+</body>
+</html>
